@@ -1,21 +1,25 @@
 package kalah;
 
 /**
- * Abstract base class representing a pit on the Kalah board.
- * A pit can be either a house or a store, each with their own specific behavior.
- * This class provides common functionality for seed management.
+ * Represents a house or store on the Kalah board belonging to a player.
+ * Each pit contains a number of seeds.
  */
-public abstract class Pit {
-    /** The number of seeds currently in the pit */
-    protected int seeds;
+public class Pit {
+    private int             seeds;
+    private final boolean   isStore;
+    private final int       playerID; // Owner of this pit (0 for no owner)
 
     /**
      * Creates a new pit with the specified number of seeds.
      *
-     * @param initialSeeds the initial number of seeds in the pit
+     * @param initialSeeds the initial number of seeds in the house
+     * @param isStore whether this house is a store
+     * @param playerID the ID of the player who owns this house (1 or 2, or 0 for no owner)
      */
-    protected Pit(final int initialSeeds) {
+    public Pit(final int initialSeeds, final boolean isStore, final int playerID) {
         this.seeds = initialSeeds;
+        this.isStore = isStore;
+        this.playerID = playerID;
     }
 
     /**
@@ -57,10 +61,20 @@ public abstract class Pit {
     }
 
     /**
-     * Determines if this pit is a store.
-     * This is an abstract method that must be implemented by subclasses.
+     * Checks if this pit is a store.
      *
      * @return true if this pit is a store, false otherwise
      */
-    public abstract boolean isStore();
+    public boolean isStore() {
+        return isStore;
+    }
+
+    /**
+     * Gets the ID of the player who owns this pit.
+     *
+     * @return the player ID (1 or 2, or 0 for no owner)
+     */
+    public int getPlayerID() {
+        return playerID;
+    }
 } 

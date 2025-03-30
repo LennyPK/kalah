@@ -5,15 +5,16 @@ import com.qualitascorpus.testsupport.IO;
 /**
  * The Board class represents the game board for Kalah.
  * It manages the board state, seed distribution, and board display.
- * The board consists of two sides, each containing houses and a store.
+ * The board consists of two sets of houses and two stores; one for each player.
+ * Each house starts with an initial number of seeds.
  */
 public class Board {
     private static final int NUM_HOUSES = 6;    // Number of houses per player
     private static final int INITIAL_SEEDS = 4; // Initial number of seeds in each house
 
-    private final Pit[] board;
-    private final Side player1Side;
-    private final Side player2Side;
+    private final Pit[]     board;
+    private final int       p1StoreIndex;
+    private final int       p2StoreIndex;
 
     /**
      * Constructs a new Board object for a two-player game.
@@ -21,28 +22,24 @@ public class Board {
      */
     public Board() {
         board = new Pit[2 * NUM_HOUSES + 2]; // 2 sets of houses + 2 stores
-        
-        // Initialize player sides
-        player1Side = new Side(1, NUM_HOUSES, INITIAL_SEEDS, 0, NUM_HOUSES);
-        player2Side = new Side(2, NUM_HOUSES, INITIAL_SEEDS, NUM_HOUSES + 1, 2 * NUM_HOUSES + 1);
+        p1StoreIndex = NUM_HOUSES;
+        p2StoreIndex = 2 * NUM_HOUSES + 1;
 
-        // Copy pits from sides to board array
-        copySideToBoard(player1Side);
-        copySideToBoard(player2Side);
-    }
-
-    /**
-     * Copies the pits from a side to the board array.
-     *
-     * @param side the side to copy from
-     */
-    private void copySideToBoard(final Side side) {
-        // Copy houses
+        // Initialize player 1's houses
         for (int i = 0; i < NUM_HOUSES; i++) {
-            board[side.getStartIndex() + i] = side.getHouse(i);
+            board[i] = new Pit(INITIAL_SEEDS, false, 1);
         }
-        // Copy store
-        board[side.getEndIndex()] = side.getStore();
+
+        // Initialize player 1's store
+        board[p1StoreIndex] = new Pit(0, true, 1);
+
+        // Initialize player 2's houses
+        for (int i = p1StoreIndex + 1; i < p2StoreIndex; i++) {
+            board[i] = new Pit(INITIAL_SEEDS, false, 2);
+        }
+
+        // Initialize player 2's store
+        board[p2StoreIndex] = new Pit(0, true, 2);
     }
 
     /**
@@ -56,23 +53,24 @@ public class Board {
         io.print("| P2 |");
 
         // Print P2 houses
-        for (int i = player2Side.getEndIndex() - 1; i > player1Side.getEndIndex(); i--) {
+        for (int i = p2StoreIndex - 1; i > p1StoreIndex; i--) {
             io.print(" " + (i - NUM_HOUSES) + "[" + formatPit(i) + "] |");
         }
 
         // Print P1's store seeds
-        io.println(" " + formatPit(player1Side.getEndIndex()) + " |");
+        io.println(" " + formatPit(p1StoreIndex) + " |");
         io.println("|    |-------+-------+-------+-------+-------+-------|    |");
 
         // ---- BOTTOM ROW ----
-        io.print("| " + formatPit(player2Side.getEndIndex()) + " |");
+        io.print("| " + formatPit(p2StoreIndex) + " |");
 
         // Print P1 houses
-        for (int i = 0; i < NUM_HOUSES; i++) {
+        for (int i = 0; i < p1StoreIndex; i++) {
             io.print(" " + (i + 1) + "[" + formatPit(i) + "] |");
         }
 
         io.println(" P1 |");
+
         io.println("+----+-------+-------+-------+-------+-------+-------+----+");
     }
 
@@ -120,7 +118,7 @@ public class Board {
      * @return the index of the store associated with the specified player
      */
     public int getStoreIndex(final int playerID) {
-        return (playerID == 1) ? player1Side.getEndIndex() : player2Side.getEndIndex();
+        return (playerID == 1) ? p1StoreIndex : p2StoreIndex;
     }
 
     /**
@@ -135,15 +133,14 @@ public class Board {
     public boolean makeMove(final int playerID, int houseIndex) {
         int seeds = board[houseIndex].removeAllSeeds(); // Take seeds from house
         int oppositeHouseIndex;
-        Side currentSide = (playerID == 1) ? player1Side : player2Side;
-        Side opponentSide = (playerID == 1) ? player2Side : player1Side;
+        int playerStoreIndex;
         
         while (seeds > 0) {
             // Move to the next pit, wrap around if needed
             houseIndex = (houseIndex + 1) % board.length;
 
             // Skip opponent's store
-            if (houseIndex == opponentSide.getEndIndex()) {
+            if (((playerID == 1) && (houseIndex == p2StoreIndex)) || ((playerID == 2) && (houseIndex == p1StoreIndex))) {
                 continue;
             }
 
@@ -152,7 +149,7 @@ public class Board {
         }
 
         // Check if last seed landed in player's store (extra turn)
-        if (houseIndex == currentSide.getEndIndex()) {
+        if (((playerID == 1) && (houseIndex == p1StoreIndex)) || ((playerID == 2) && (houseIndex == p2StoreIndex))) {
             return false;
         }
 
@@ -161,9 +158,11 @@ public class Board {
             oppositeHouseIndex = (2 * NUM_HOUSES) - houseIndex;
 
             // Only capture if it's the player's side and opposite house has seeds
-            if (isOnPlayerSide(houseIndex, playerID) && !board[oppositeHouseIndex].isEmpty()) {
+            if ((board[houseIndex].getPlayerID() == playerID) && !board[oppositeHouseIndex].isEmpty()) {
+                playerStoreIndex = (playerID == 1) ? p1StoreIndex : p2StoreIndex;
+
                 // Add captured seeds and the capturing seed to player's store
-                currentSide.getStore().addSeeds(board[houseIndex].removeAllSeeds() +
+                board[playerStoreIndex].addSeeds(board[houseIndex].removeAllSeeds() +
                         board[oppositeHouseIndex].removeAllSeeds());
             }
         }
@@ -172,54 +171,39 @@ public class Board {
     }
 
     /**
-     * Checks if a given pit index is on the specified player's side of the board.
-     *
-     * @param pitIndex the index of the pit to check
-     * @param playerID the ID of the player (1 or 2)
-     * @return true if the pit is on the player's side, false otherwise
-     */
-    private boolean isOnPlayerSide(final int pitIndex, final int playerID) {
-        Side side = (playerID == 1) ? player1Side : player2Side;
-        return pitIndex >= side.getStartIndex() && pitIndex < side.getEndIndex();
-    }
-
-    /**
      * Checks if all the houses on the specified player's side of the board are empty.
+     * A player's side is empty if all houses on their side contain 0 seeds.
      *
-     * @param playerID the ID of the player whose side is being checked
+     * @param playerID the ID of the player whose side is being checked; 1 represents Player 1, and 2 represents Player 2
      * @return true if all houses on the specified player's side are empty, false otherwise
      */
     public boolean isPlayerSideEmpty(final int playerID) {
-        Side side = (playerID == 1) ? player1Side : player2Side;
-        return side.areAllHousesEmpty();
+        int start = (playerID == 1) ? 0 : (NUM_HOUSES + 1);             // Get starting index of player's pits
+        int end = (playerID == 1) ? NUM_HOUSES : (2 * NUM_HOUSES + 1);  // Get last index of player's pits
+
+        for (int i = start; i < end; i++) {
+            if ((i != p1StoreIndex) && (i != p2StoreIndex) && !board[i].isEmpty()) {
+                return false;
+            }
+        }
+        return true; // Houses for the given player are empty
     }
 
     /**
-     * Calculates the total score of a specified player.
+     * Calculates the total score of a specified player by summing the seeds
+     * in their houses and store on the board.
      *
-     * @param playerID the ID of the player whose score is being calculated
+     * @param playerID the ID of the player whose side is being checked; 1 represents Player 1, and 2 represents Player 2
      * @return the total score of the specified player
      */
     public int getPlayerScore(final int playerID) {
-        Side side = (playerID == 1) ? player1Side : player2Side;
-        return side.getScore();
-    }
+        int score = 0;
+        int start = (playerID == 1) ? 0 : (NUM_HOUSES + 1);             // Get starting index of player's pits
+        int end = (playerID == 1) ? (NUM_HOUSES + 1) : board.length;    // Get last index of player's pits
 
-    /**
-     * Gets the side of the board belonging to player 1.
-     *
-     * @return the PlayerSide for player 1
-     */
-    public PlayerSide getPlayer1Side() {
-        return player1Side;
-    }
-
-    /**
-     * Gets the side of the board belonging to player 2.
-     *
-     * @return the PlayerSide for player 2
-     */
-    public PlayerSide getPlayer2Side() {
-        return player2Side;
+        for (int i = start; i < end; i++) {
+            score += board[i].getSeeds();
+        }
+        return score;
     }
 }

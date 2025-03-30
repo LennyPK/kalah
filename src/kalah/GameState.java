@@ -16,12 +16,12 @@ public class GameState {
 
     /**
      * Constructs a new GameState object.
-     * Initializes the game board and two players, and sets the first player as the current player.
+     * Initializes the game board and two players, and sets the first player as the current player..
      */
     public GameState() {
         this.board = new Board();
-        this.player1 = new Player(board.getPlayer1Side(), board);
-        this.player2 = new Player(board.getPlayer2Side(), board);
+        this.player1 = new Player(1, board);
+        this.player2 = new Player(2, board);
         this.currentPlayer = player1;
         this.moveHistory = new ArrayList<Move>();
     }
