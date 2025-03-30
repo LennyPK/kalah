@@ -54,7 +54,7 @@ public class Pit {
     /**
      * Checks if this pit is empty.
      *
-     * @return true if the pit is empty, false otherwise
+     * @return {@code true} if the pit is empty, {@code false} otherwise
      */
     public boolean isEmpty() {
         return seeds == 0;
@@ -63,7 +63,7 @@ public class Pit {
     /**
      * Checks if this pit is a store.
      *
-     * @return true if this pit is a store, false otherwise
+     * @return {@code true} if this pit is a store, {@code false} otherwise
      */
     public boolean isStore() {
         return isStore;

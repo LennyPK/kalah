@@ -8,22 +8,22 @@ import java.util.List;
  * Represents the state of the game. Manages the game board, players, current player's turn, and game logic.
  */
 public class GameState {
-    private final Board         board;
-    private final Player        player1;
-    private final Player        player2;
-    private Player              currentPlayer;
-    private final List<Move>    moveHistory;
+    private final Board         	board;
+    private final Player        	player1;
+    private final Player        	player2;
+    private Player              	currentPlayer;
+	private final CommandInvoker 	commandInvoker;
 
     /**
      * Constructs a new GameState object.
-     * Initializes the game board and two players, and sets the first player as the current player..
+     * Initializes the game board, two players, command invoker, and sets the first player as the current player.
      */
     public GameState() {
         this.board = new Board();
         this.player1 = new Player(1, board);
         this.player2 = new Player(2, board);
         this.currentPlayer = player1;
-        this.moveHistory = new ArrayList<Move>();
+		this.commandInvoker = new CommandInvoker();
     }
 
     /**
@@ -47,9 +47,9 @@ public class GameState {
     /**
      * Executes a game move for the current player based on their input.
      * Determines if the move is valid and switches the turn to the other player if necessary.
-     * If the player quits (indicated by -1), the game stops processing moves.
+     * If the player quits (-1), the game stops processing moves.
      *
-     * @param io the IO library used for user input
+     * @param io the given IO library used to display messages and handle input
      * @return {@code false} if the player quits the game, {@code true} otherwise
      */
     public boolean makeMove(final IO io) {
@@ -61,12 +61,13 @@ public class GameState {
             return false;
         }
 
-        // Make move and check if player gets another turn
-        final boolean shouldSwitchPlayer = board.makeMove(currentPlayer.getID(), houseIndex);
+        // Create and execute the move command
+        MoveCommand moveCommand = new MoveCommand(board, currentPlayer.getID(), houseIndex);
+        boolean shouldSwitchPlayer = commandInvoker.executeCommand(moveCommand);
         
-        // Record the move
-        final Move move = new Move(currentPlayer.getID(), houseIndex, !shouldSwitchPlayer);
-        moveHistory.add(move);
+        // Check for capture opportunity
+        CaptureCommand captureCommand = new CaptureCommand(board, currentPlayer.getID(), moveCommand.getLastPitIndex());
+        commandInvoker.executeCommand(captureCommand);
         
         // Switch player if needed
         if (shouldSwitchPlayer) {
@@ -74,15 +75,6 @@ public class GameState {
         }
 
         return true; // Progress with game
-    }
-
-    /**
-     * Retrieves the history of all moves made during the game.
-     *
-     * @return a list of Move objects representing the sequence of moves made in the game
-     */
-    public List<Move> getMoveHistory() {
-        return new ArrayList<Move>(moveHistory);
     }
 
     /**
@@ -108,7 +100,7 @@ public class GameState {
      * Displays the final scores of two players and determines the result of the game
      * (e.g., Player 1 wins, Player 2 wins, or a tie).
      *
-     * @param io the IO library used for printing messages
+     * @param io the given IO library used to display messages and handle input
      */
     public void displayScore(final IO io) {
         // Retrieve total scores from the board class
@@ -119,7 +111,7 @@ public class GameState {
         io.println("\tplayer 1:" + p1Score);
         io.println("\tplayer 2:" + p2Score);
 
-        // Announce result
+        // Display result
         if (p1Score > p2Score) {
             io.println("Player 1 wins!");
         } else if (p2Score > p1Score) {

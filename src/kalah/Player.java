@@ -9,10 +9,10 @@ import com.qualitascorpus.testsupport.IO;
  */
 public class Player {
     // Constants used for user prompt
-    private static final int    LOWER = 1;
-    private static final int    UPPER = 6;
-    private static final int    CANCEL_RESULT = -1;
-    private static final String CANCEL_STR = "q";
+    private final int    LOWER = 1;
+    private final int    UPPER = 6;
+    private final int    CANCEL_RESULT = -1;
+    private final String CANCEL_STR = "q";
 
     private final int   playerID;
     private final int   storeIndex;
@@ -45,7 +45,7 @@ public class Player {
      * and returning the corresponding board index for the move. The method
      * also allows the player to quit the game by entering a specific cancel value.
      *
-     * @param io the IO object used to handle input and output operations
+     * @param io the given IO library used to display messages and handle input
      * @return the board index of the valid move if the player's input is valid,
      *         or a cancel result value if the player chooses to quit
      */

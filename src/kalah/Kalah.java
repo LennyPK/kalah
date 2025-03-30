@@ -37,7 +37,7 @@ public class Kalah {
      * to display the game board, receive player moves, and
      * display the final results after the game is over.
      *
-     * @param io the IO library used to interact with players and display game information
+     * @param io the given IO library used to display messages and handle input
      */
     public void play(final IO io) {
         // Initialize game
@@ -78,7 +78,7 @@ public class Kalah {
     /**
      * Alternate Game Over message
      *
-     * @param io the given IO library used to display messages
+     * @param io the given IO library used to display messages and handle input
      */
     private void printGameEnd(IO io) {
         io.println("-----------------------------------------------------------");
@@ -89,7 +89,7 @@ public class Kalah {
     /**
      * Alternate Game Quit message
      *
-     * @param io the given IO library used to display messages
+     * @param io the given IO library used to display messages and handle input
      */
     private void printGameAbandoned(IO io) {
         io.println("-----------------------------------------------------------");
